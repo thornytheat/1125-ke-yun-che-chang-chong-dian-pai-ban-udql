@@ -12,6 +12,7 @@ AI/ML / 传统ML · 公交回场电量回归、峰段容量与充电分派
 | M4 | 插枪窗口 | 半开维护窗与无障碍车位过滤，按馈线实际功率生成 15 分钟槽 | `src/depotload/plug_windows/occupancy.py` `src/depotload/plug_windows/contracts.py` `src/depotload/plug_windows/service.py` | `tests/test_plug_windows.py` |
 | M5 | 峰段分派 | 车次优先级、双枪互斥和馈线共享功率，无法补足整班电量时回退试排 | `src/depotload/depot_allocation/priority.py` `src/depotload/depot_allocation/contracts.py` `src/depotload/depot_allocation/service.py` | `tests/test_depot_allocation.py` |
 | M6 | 交班验算 | 独立功率与交班电量守恒验算，变更依赖后证据签名失效 | `src/depotload/dispatch_recheck/reconciliation.py` `src/depotload/dispatch_recheck/contracts.py` `src/depotload/dispatch_recheck/service.py` | `tests/test_dispatch_recheck.py` |
+| M7 | 容量估算 | 验签样本双时钟过滤，两次独立确认衰减才改用估算容量，样本分歧超差转人工 | `src/depotload/capacity_estimate/estimation.py` `src/depotload/capacity_estimate/contracts.py` `src/depotload/capacity_estimate/service.py` | `tests/test_capacity_estimate.py` |
 
 ## 边界案例
 
@@ -28,3 +29,5 @@ AI/ML / 传统ML · 公交回场电量回归、峰段容量与充电分派
 | TRAP-44 | 留出校准无法确认分布外线路 | 直接套用历史上界 | 保序残差秩与训练距离拒放 | `src/depotload/range_regression/fitting.py` | `tests/test_range_regression.py::test_outside_manually_held` |
 | TRAP-53 | 不同长度路线到达同一批 | 使用批内均值归一化 | 冻结训练尺度逐条推断 | `src/depotload/range_regression/fitting.py` | `tests/test_range_regression.py::test_batch_invariance` |
 | TRAP-54 | 上游负荷参数修改 | 沿用上次排班验算 | 对配置与证据内容签名 | `src/depotload/dispatch_recheck/reconciliation.py` | `tests/test_dispatch_recheck.py::test_checks_source_config_changes` |
+| TRAP-55 | 换包前样本或晚到未入账记录混入估算 | 全量样本一并纳入 | 换包下界与入账双时钟过滤 | `src/depotload/capacity_estimate/estimation.py` | `tests/test_capacity_estimate.py::test_samples_before_pack_swap_do_not_count` |
+| TRAP-56 | 单次衰减读数直接改写余电 | 单样本即切换容量 | 两次独立确认才用估算容量，分歧超差转人工 | `src/depotload/capacity_estimate/estimation.py` | `tests/test_capacity_estimate.py::test_two_independent_confirmations_switch_to_estimated_capacity` |

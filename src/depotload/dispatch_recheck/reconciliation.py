@@ -18,7 +18,7 @@ def signature(plan, duty_departures, feed_kw, buffer_minutes, config_digest) -> 
 
 
 def audit_plan(plan: ShiftPlan, duty_departures, feed_kw, buffer_minutes: int,
-               config_digest: str = "") -> Handover:
+               config_digest: str = "", expectations=None) -> Handover:
     problems = []
     totals = defaultdict(Decimal)
     load = defaultdict(Decimal)
@@ -54,6 +54,16 @@ def audit_plan(plan: ShiftPlan, duty_departures, feed_kw, buffer_minutes: int,
             problems.append(Issue(GateIssue.UNAPPROVED_CHARGE, (order.duty,), order.state))
     for absent in sorted(totals):
         problems.append(Issue(GateIssue.UNKNOWN_DUTY, (absent,), "枪账未命中排班单"))
+    if expectations is not None:
+        for order in plan.orders:
+            wanted = expectations.get(order.duty)
+            if wanted is None:
+                problems.append(Issue(GateIssue.NEED_ESTIMATE_DIFF, (order.duty,), "缺少同口径容量估算"))
+            elif order.needed_kwh != wanted:
+                problems.append(Issue(GateIssue.NEED_ESTIMATE_DIFF, (order.duty,), "补电缺口与容量估算不符"))
+        known = {order.duty for order in plan.orders}
+        for missing in sorted(set(expectations) - known):
+            problems.append(Issue(GateIssue.NEED_ESTIMATE_DIFF, (missing,), "排班单缺少该车次"))
     cells_total = sum((cell.kwh for cell in plan.cells), Decimal(0))
     if cells_total != plan.released:
         problems.append(Issue(GateIssue.SHIFT_TOTAL_DIFF, (), str(cells_total)))

@@ -1,0 +1,142 @@
+{
+  "pack_swaps": [
+    {
+      "coach": "ZL-425",
+      "at": 700
+    }
+  ],
+  "sessions": [
+    {
+      "coach": "ZL-422",
+      "duty": "北-312",
+      "bay": "N3",
+      "start": 600,
+      "ending": 650,
+      "delivered_kwh": "48.80",
+      "soc_before": 20,
+      "soc_after": 40,
+      "verified": true,
+      "booked": 655
+    },
+    {
+      "coach": "ZL-422",
+      "duty": "北-312",
+      "bay": "N1",
+      "start": 700,
+      "ending": 745,
+      "delivered_kwh": "36.60",
+      "soc_before": 40,
+      "soc_after": 55,
+      "verified": true,
+      "booked": 750
+    },
+    {
+      "coach": "ZL-423",
+      "duty": "北-313",
+      "bay": "N1",
+      "start": 600,
+      "ending": 640,
+      "delivered_kwh": "51.20",
+      "soc_before": 30,
+      "soc_after": 50,
+      "verified": true,
+      "booked": 645
+    },
+    {
+      "coach": "ZL-423",
+      "duty": "北-313",
+      "bay": "N1",
+      "start": 650,
+      "ending": 670,
+      "delivered_kwh": "15.00",
+      "soc_before": 50,
+      "soc_after": 58,
+      "verified": true,
+      "booked": 675
+    },
+    {
+      "coach": "ZL-424",
+      "duty": "北-314",
+      "bay": "N2",
+      "start": 600,
+      "ending": 645,
+      "delivered_kwh": "40.00",
+      "soc_before": 20,
+      "soc_after": 40,
+      "verified": true,
+      "booked": 650
+    },
+    {
+      "coach": "ZL-424",
+      "duty": "北-314",
+      "bay": "N2",
+      "start": 660,
+      "ending": 700,
+      "delivered_kwh": "55.20",
+      "soc_before": 30,
+      "soc_after": 54,
+      "verified": true,
+      "booked": 705
+    },
+    {
+      "coach": "ZL-425",
+      "duty": "北-315",
+      "bay": "N3",
+      "start": 600,
+      "ending": 640,
+      "delivered_kwh": "40.00",
+      "soc_before": 25,
+      "soc_after": 45,
+      "verified": true,
+      "booked": 645
+    },
+    {
+      "coach": "ZL-425",
+      "duty": "北-315",
+      "bay": "N3",
+      "start": 720,
+      "ending": 765,
+      "delivered_kwh": "44.40",
+      "soc_before": 30,
+      "soc_after": 50,
+      "verified": true,
+      "booked": 770
+    },
+    {
+      "coach": "ZL-426",
+      "duty": "北-316",
+      "bay": "N4",
+      "start": 600,
+      "ending": 645,
+      "delivered_kwh": "46.00",
+      "soc_before": 20,
+      "soc_after": 40,
+      "verified": true,
+      "booked": 850
+    },
+    {
+      "coach": "ZL-426",
+      "duty": "北-316",
+      "bay": "N4",
+      "start": 700,
+      "ending": 745,
+      "delivered_kwh": "46.40",
+      "soc_before": 40,
+      "soc_after": 60,
+      "verified": true,
+      "booked": 940
+    },
+    {
+      "coach": "ZL-427",
+      "duty": "北-317",
+      "bay": "N2",
+      "start": 600,
+      "ending": 640,
+      "delivered_kwh": "50.00",
+      "soc_before": 20,
+      "soc_after": 40,
+      "verified": false,
+      "booked": 645
+    }
+  ]
+}

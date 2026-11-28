@@ -2,6 +2,7 @@ import hashlib
 import json
 from collections import Counter
 from collections import defaultdict
+from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
 from dataclasses import asdict
 from .terminal_arrivals.turnaround import inspect_roster, forced_reviews
@@ -18,8 +19,11 @@ from .terminal_arrivals.service import post_arrivals, register_evidence
 from .traction_history.service import prepare_history, history_evidence
 from .range_regression.service import recalibrate, estimate_vehicle, calibration_summary
 from .plug_windows.service import load_infrastructure, pickup_slots
+from .capacity_estimate.service import capacity_evidence, review_capacity
 from .depot_allocation.contracts import ChargeRequest
+from .depot_allocation.priority import CENT
 from .depot_allocation.service import allocate, compile_feeders, slot_evidence
+from .dispatch_recheck.contracts import GateIssue
 from .dispatch_recheck.service import certify, review_evidence
 
 SAMPLE = Path(__file__).resolve().parents[2] / "sample_data"
@@ -49,27 +53,36 @@ def run(capacity: int | None = None) -> dict:
     plugs, feeds = load_infrastructure(grid)
     feeder_cells = supply_capacity_report(plugs, feeds, grid["at"], max(feed.span.stop for feed in feeds))
     feeder_stats = usable_coverage(feeder_cells)
+    packs = read("coach_charge_sessions.json")
+    decisions = review_capacity(logged.valid, packs["sessions"], packs.get("pack_swaps", ()), grid["at"])
     requests = []
     estimates = []
     battery_windows = {}
     line_choices = []
     by_duty = {}
     departures = {}
+    expectations = {}
     for fleet in logged.valid:
         # Schedule duty sheet separates these estimates from telemetry captured after dispatch.
         drive_minutes = 16 + fleet.route_km * 1.17
         elevation = 40 + fleet.route_km * 1.31
         prediction = estimate_vehicle(model, fleet.route_km, elevation, fleet.ambient_c, drive_minutes)
         objective = prediction.with_reserve(grid["reserve_kwh"])
-        needed = max(0.0, objective - fleet.energy_remaining)
+        decision = decisions[fleet.coach]
+        remaining = float(decision.capacity_kwh) * fleet.state_pct / 100
+        needed = max(0.0, objective - remaining)
         slots = pickup_slots(fleet, plugs, feeds, grid["at"], grid["reserve_minutes"])
         key = fleet.duty
         battery_windows[key] = slots
         notes = prediction.flags + holdovers.get(key, ())
+        if decision.manual:
+            notes = notes + ("容量样本分歧超差，转人工核容",)
         requests.append(ChargeRequest(key, fleet.coach, fleet.departure, needed,
                                        fleet.lift_required, bool(notes), tuple(slots)))
+        expectations[key] = Decimal(str(needed)).quantize(CENT, rounding=ROUND_CEILING)
         evidence = {"duty": key, "coach": fleet.coach, "departure": fleet.departure,
                     "soc": fleet.state_pct, "route_kwh": round(prediction.route_kwh, 2),
+                    "capacity_kwh": float(decision.capacity_kwh), "capacity_source": decision.source,
                     "needed": round(needed, 2), "reasons": "；".join(notes)}
         by_duty[key] = evidence
         estimates.append(evidence)
@@ -93,10 +106,14 @@ def run(capacity: int | None = None) -> dict:
     reserve_clock = {name: minute-grid["reserve_minutes"] for name,minute in departures.items()}
     margins = overdue_chargers(plan, reserve_clock, grid["at"])
     telemetry = compare_receipts(plan, metered(read("verified_pile_receipts.json")))
+    capacity_summary = [[item.coach, str(item.capacity_kwh), item.source, item.qualified, item.confirmations]
+                        for item in decisions.values()]
     source_model = json.dumps([grid, history.scale.mean, history.scale.spread, model.slope,
-                               model.calibration, model.ridge, model.z_limit, cap], sort_keys=True)
+                               model.calibration, model.ridge, model.z_limit, cap, capacity_summary], sort_keys=True)
     snapshot = hashlib.sha256(source_model.encode("utf-8")).hexdigest()
-    validation = certify(plan, departures, compile_feeders(feeds), grid["reserve_minutes"], snapshot)
+    validation = certify(plan, departures, compile_feeders(feeds), grid["reserve_minutes"], snapshot, expectations)
+    need_recheck = {"need_rechecked": len(expectations),
+                    "need_mismatch": sum(item.name == GateIssue.NEED_ESTIMATE_DIFF for item in validation.issues)}
     final_rows = []
     status_counts = Counter(row.state for row in plan.orders)
     for decision in plan.orders:
@@ -125,11 +142,11 @@ def run(capacity: int | None = None) -> dict:
             {"title":"能耗校正","summary":f"训练 {len(history.earlier)} 段，留出 {len(history.held_out)} 段",
              "records": history_evidence(history)+comparison+cold_snap},
             {"title":"电量回归","summary":f"留出平均绝对偏差 {quality.mean_abs_kwh} kWh",
-             "records": estimates+residuals+stress+list(battery_report.values())},
+             "records": estimates+residuals+stress+list(battery_report.values())+capacity_evidence(decisions)},
             {"title":"插枪窗口","summary":f"{len(plugs)} 个枪位，含报停及无障碍约束","records":line_choices+feeder_stats+outages},
             {"title":"峰段分派","summary":f"配额 {cap} 辆，排定 {len(plan.cells)} 个枪位时间格",
              "records":slot_evidence(plan)+peak_comparison+load_by_grid+stress_load},
             {"title":"交班验算","summary":"馈线和整备时钟核验通过" if validation.ready else "发现交班冲突",
-             "records":review_evidence(validation)+margins+telemetry+emergency_evidence},
+             "records":review_evidence(validation)+[need_recheck]+margins+telemetry+emergency_evidence},
         ],
     }

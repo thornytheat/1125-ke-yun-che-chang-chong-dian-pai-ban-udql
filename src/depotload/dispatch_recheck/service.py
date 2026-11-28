@@ -1,8 +1,8 @@
 from .reconciliation import audit_plan, check_alerts
 from .contracts import Handover
 
-def certify(plan, departures, feed_kw, reserve_time, config_digest) -> Handover:
-    return audit_plan(plan, departures, feed_kw, reserve_time, config_digest)
+def certify(plan, departures, feed_kw, reserve_time, config_digest, expectations=None) -> Handover:
+    return audit_plan(plan, departures, feed_kw, reserve_time, config_digest, expectations)
 
 def review_evidence(check: Handover) -> list[dict]:
     entries = [{"ready": check.ready, "demand_kwh": float(check.demand_kwh),

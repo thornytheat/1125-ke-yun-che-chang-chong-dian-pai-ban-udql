@@ -15,6 +15,7 @@ docker compose up --build -d
 - 车次归集 `terminal_arrivals`
 - 能耗校正 `traction_history`
 - 电量回归 `range_regression`
+- 容量估算 `capacity_estimate`
 - 插枪窗口 `plug_windows`
 - 峰段分派 `depot_allocation`
 - 交班验算 `dispatch_recheck`

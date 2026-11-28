@@ -13,6 +13,7 @@ class GateIssue(StrEnum):
     BAY_COLLISION = "BAY_COLLISION"
     UNKNOWN_DUTY = "UNKNOWN_DUTY"
     NONPOSITIVE_LOAD = "NONPOSITIVE_LOAD"
+    NEED_ESTIMATE_DIFF = "NEED_ESTIMATE_DIFF"
 
 
 @dataclass(frozen=True, slots=True)
